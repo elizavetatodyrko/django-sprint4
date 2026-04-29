@@ -12,8 +12,7 @@ from .forms import PostForm, CommentForm
 
 
 def get_posts_queryset(for_user=None):
-    """Базовый кверисет постов для публичной части
-    (опубликованные, дата не в будущем)."""
+    """Базовый кверисет постов для публичной части."""
     qs = Post.objects.filter(
         is_published=True,
         pub_date__lte=timezone.now(),
