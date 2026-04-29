@@ -1,17 +1,19 @@
-from django.shortcuts import render, get_object_or_404, redirect
+from django.shortcuts import get_object_or_404, redirect
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.contrib.auth.decorators import login_required
-from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView
+from django.views.generic import (ListView, DetailView, CreateView,
+                                  UpdateView, DeleteView)
 from django.urls import reverse_lazy, reverse
 from django.utils import timezone
-from django.core.paginator import Paginator
 from django.conf import settings
 from django.db.models import Count
-from .models import Post, Category, Location, Comment
+from .models import Post, Category, Comment
 from .forms import PostForm, CommentForm
 
+
 def get_posts_queryset(for_user=None):
-    """Базовый кверисет постов для публичной части (опубликованные, дата не в будущем)."""
+    """Базовый кверисет постов для публичной части
+    (опубликованные, дата не в будущем)."""
     qs = Post.objects.filter(
         is_published=True,
         pub_date__lte=timezone.now(),
@@ -29,7 +31,9 @@ class IndexView(ListView):
     context_object_name = 'posts'
 
     def get_queryset(self):
-        return get_posts_queryset().annotate(comment_count=Count('comments')).order_by('-pub_date')
+        return get_posts_queryset().annotate(
+            comment_count=Count('comments')).order_by('-pub_date')
+
 
 # Страница категории
 class CategoryPostsView(ListView):
@@ -39,13 +43,17 @@ class CategoryPostsView(ListView):
     context_object_name = 'posts'
 
     def get_queryset(self):
-        self.category = get_object_or_404(Category, slug=self.kwargs['category_slug'], is_published=True)
-        return get_posts_queryset().filter(category=self.category).annotate(comment_count=Count('comments')).order_by('-pub_date')
+        self.category = get_object_or_404(Category,
+                                          slug=self.kwargs['category_slug'],
+                                          is_published=True)
+        return get_posts_queryset().filter(category=self.category).annotate(
+            comment_count=Count('comments')).order_by('-pub_date')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['category'] = self.category
         return context
+
 
 # Страница отдельного поста
 class PostDetailView(DetailView):
@@ -68,6 +76,7 @@ class PostDetailView(DetailView):
         context['comments'] = self.object.comments.all()
         return context
 
+
 # Добавление комментария
 @login_required
 def add_comment(request, id):
@@ -80,6 +89,7 @@ def add_comment(request, id):
             comment.author = request.user
             comment.save()
     return redirect('blog:post_detail', id=post.id)
+
 
 # Редактирование комментария
 class CommentUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
@@ -103,6 +113,7 @@ class CommentUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
     def get_success_url(self):
         return reverse('blog:post_detail', args=[self.object.post.id])
 
+
 # Удаление комментария
 class CommentDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
     model = Comment
@@ -124,6 +135,7 @@ class CommentDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
     def get_success_url(self):
         return reverse('blog:post_detail', args=[self.object.post.id])
 
+
 # Создание поста
 class PostCreateView(LoginRequiredMixin, CreateView):
     model = Post
@@ -137,6 +149,7 @@ class PostCreateView(LoginRequiredMixin, CreateView):
     def get_success_url(self):
         # Используем глобальный profile вместо users:profile
         return reverse('profile', args=[self.request.user.username])
+
 
 # Редактирование поста
 class PostUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
@@ -156,6 +169,7 @@ class PostUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
     def test_func(self):
         post = self.get_object()
         return self.request.user == post.author
+
 
 # Удаление поста
 class PostDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):

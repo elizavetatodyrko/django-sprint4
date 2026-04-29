@@ -1,6 +1,7 @@
 from django import forms
 from .models import Post, Comment, Category, Location
 
+
 class PostForm(forms.ModelForm):
     class Meta:
         model = Post
@@ -12,8 +13,13 @@ class PostForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         # ограничиваем выбор категорий только опубликованными (по желанию)
-        self.fields['category'].queryset = Category.objects.filter(is_published=True)
-        self.fields['location'].queryset = Location.objects.filter(is_published=True)
+        self.fields['category'].queryset = Category.objects.filter(
+            is_published=True
+        )
+        self.fields['location'].queryset = Location.objects.filter(
+            is_published=True
+        )
+
 
 class CommentForm(forms.ModelForm):
     class Meta:

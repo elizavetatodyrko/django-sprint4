@@ -6,8 +6,9 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('auth/', include('django.contrib.auth.urls')),
     path('auth/registration/', users_views.registration, name='registration'),
-    path('profile/<str:username>/', users_views.profile, name='profile'),          # обязательно
-    path('profile/<str:username>/edit/', users_views.profile_edit, name='profile_edit'),
+    path('profile/<str:username>/', users_views.profile, name='profile'),
+    path('profile/<str:username>/edit/', users_views.profile_edit,
+         name='profile_edit'),
     path('', include('blog.urls', namespace='blog')),
     path('pages/', include('pages.urls', namespace='pages')),
 ]
