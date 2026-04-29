@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Ошибка CSRF{% endblock %}
+{% block content %}
+<h1>403 - Ошибка CSRF токена</h1>
+<a href="{% url 'blog:index' %}">На главную</a>
+{% endblock %}

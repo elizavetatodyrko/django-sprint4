@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Профиль {{ author.username }}{% endblock %}
+{% block content %}
+<h1>{{ author.first_name }} {{ author.last_name }}</h1>
+<p>Логин: {{ author.username }}</p>
+<p>Email: {{ author.email }}</p>
+
+{% if user == author %}
+  <p>
+    <a href="{% url 'profile_edit' author.username %}">Редактировать профиль</a>
+    <a href="{% url 'password_change' %}">Изменить пароль</a>
+  </p>
+{% endif %}
+
+<h2>Публикации</h2>
+{% for post in page_obj %}
+  {% include "includes/post_card.html" %}
+{% endfor %}
+
+{% include "includes/paginator.html" %}
+{% endblock %}
