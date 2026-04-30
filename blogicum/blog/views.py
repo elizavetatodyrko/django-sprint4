@@ -81,9 +81,9 @@ class PostDetailView(DetailView):
         post = get_object_or_404(Post, pk=self.kwargs['post_id'])
         if self.request.user != post.author:
             if (
-                not post.is_published or
-                not post.category.is_published or
-                post.pub_date > timezone.now()
+                not post.is_published
+                or not post.category.is_published
+                or post.pub_date > timezone.now()
             ):
                 raise Http404
         return post
