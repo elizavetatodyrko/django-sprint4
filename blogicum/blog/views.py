@@ -1,7 +1,8 @@
 from django.shortcuts import get_object_or_404, redirect
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.contrib.auth.decorators import login_required
-from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView
+from django.views.generic import (ListView, DetailView,
+                                  CreateView, UpdateView, DeleteView)
 from django.urls import reverse_lazy, reverse
 from django.utils import timezone
 from django.conf import settings
@@ -18,7 +19,7 @@ def get_posts_queryset(filter_published=False, annotate_count=False):
     Возвращает базовый QuerySet для постов с оптимизацией select_related.
     Если filter_published=True — применяет фильтры: is_published=True,
     pub_date__lte=timezone.now(), category__is_published=True.
-    Если annotate_count=True — добавляет аннотацию comment_count и сортировку по -pub_date.
+    Если annotate_count=True — добавляет аннотацию comment_count.
     """
     qs = Post.objects.select_related('author', 'location', 'category')
     if filter_published:
@@ -54,10 +55,13 @@ class CategoryPostsView(ListView):
 
     @cached_property
     def category(self):
-        return get_object_or_404(Category, slug=self.kwargs['category_slug'], is_published=True)
+        return get_object_or_404(Category, slug=self.kwargs['category_slug'],
+                                 is_published=True)
 
     def get_queryset(self):
-        return get_posts_queryset(filter_published=True, annotate_count=True).filter(category=self.category)
+        return get_posts_queryset(filter_published=True,
+                                  annotate_count=True).filter(
+                                      category=self.category)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -76,9 +80,11 @@ class PostDetailView(DetailView):
     def get_object(self, queryset=None):
         post = get_object_or_404(Post, pk=self.kwargs['post_id'])
         if self.request.user != post.author:
-            if (not post.is_published or
+            if (
+                not post.is_published or
                 not post.category.is_published or
-                post.pub_date > timezone.now()):
+                post.pub_date > timezone.now()
+            ):
                 raise Http404
         return post
 
@@ -86,7 +92,8 @@ class PostDetailView(DetailView):
         context = super().get_context_data(**kwargs)
         context['form'] = CommentForm()
         # Комментарии с подгрузкой автора
-        context['comments'] = self.object.comments.select_related('author').all()
+        context['comments'] = self.object.comments.select_related(
+            'author').all()
         return context
 
 
@@ -115,7 +122,8 @@ class CommentUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
 
     def get_object(self, queryset=None):
         # Проверяем, что комментарий принадлежит указанному посту
-        return get_object_or_404(Comment, pk=self.kwargs['comment_id'], post_id=self.kwargs['post_id'])
+        return get_object_or_404(Comment, pk=self.kwargs['comment_id'],
+                                 post_id=self.kwargs['post_id'])
 
     def test_func(self):
         return self.request.user == self.get_object().author
@@ -138,7 +146,8 @@ class CommentDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
     context_object_name = 'comment'
 
     def get_object(self, queryset=None):
-        return get_object_or_404(Comment, pk=self.kwargs['comment_id'], post_id=self.kwargs['post_id'])
+        return get_object_or_404(Comment, pk=self.kwargs['comment_id'],
+                                 post_id=self.kwargs['post_id'])
 
     def test_func(self):
         return self.request.user == self.get_object().author
