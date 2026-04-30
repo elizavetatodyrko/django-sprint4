@@ -4,8 +4,8 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth import get_user_model
 from django.core.paginator import Paginator
 from django.conf import settings
-from django.db.models import Count
 from .forms import RegistrationForm, ProfileEditForm
+from blog.views import get_posts_queryset
 
 User = get_user_model()
 
@@ -13,15 +13,12 @@ User = get_user_model()
 def profile(request, username):
     author = get_object_or_404(User, username=username)
     if request.user == author:
-        posts = author.posts.all().annotate(
-            comment_count=Count('comments')).order_by('-pub_date')
+        queryset = get_posts_queryset(filter_published=False,
+                                      annotate_count=True)
     else:
-        posts = author.posts.filter(
-            is_published=True,
-            pub_date__lte=timezone.now(),
-            category__is_published=True
-        ).select_related('author', 'location', 'category').annotate(
-            comment_count=Count('comments')).order_by('-pub_date')
+        queryset = get_posts_queryset(filter_published=True,
+                                      annotate_count=True)
+    posts = queryset.filter(author=author)
     paginator = Paginator(posts, settings.POSTS_PER_PAGE)
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
@@ -30,26 +27,21 @@ def profile(request, username):
 
 
 def registration(request):
-    if request.method == 'POST':
-        form = RegistrationForm(request.POST)
-        if form.is_valid():
-            form.save()
-            return redirect('login')
-    else:
-        form = RegistrationForm()
+    form = RegistrationForm(request.POST or None)
+    if form.is_valid():
+        form.save()
+        return redirect('login')
     return render(request, 'registration/registration_form.html',
                   {'form': form})
 
 
 @login_required
 def profile_edit(request, username):
+    # Проверяем, что пользователь редактирует свой профиль
     if request.user.username != username:
-        return redirect('profile', username=username)
-    if request.method == 'POST':
-        form = ProfileEditForm(request.POST, instance=request.user)
-        if form.is_valid():
-            form.save()
-            return redirect('profile', username=request.user.username)
-    else:
-        form = ProfileEditForm(instance=request.user)
+        return redirect('profile', username=request.user.username)
+    form = ProfileEditForm(request.POST or None, instance=request.user)
+    if form.is_valid():
+        form.save()
+        return redirect('profile', username=request.user.username)
     return render(request, 'users/profile_edit.html', {'form': form})

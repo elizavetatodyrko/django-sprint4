@@ -1,5 +1,6 @@
 from django import forms
-from .models import Post, Comment, Category, Location
+
+from .models import Post, Comment
 
 
 class PostForm(forms.ModelForm):
@@ -9,16 +10,6 @@ class PostForm(forms.ModelForm):
         widgets = {
             'pub_date': forms.DateTimeInput(attrs={'type': 'datetime-local'}),
         }
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        # ограничиваем выбор категорий только опубликованными (по желанию)
-        self.fields['category'].queryset = Category.objects.filter(
-            is_published=True
-        )
-        self.fields['location'].queryset = Location.objects.filter(
-            is_published=True
-        )
 
 
 class CommentForm(forms.ModelForm):
