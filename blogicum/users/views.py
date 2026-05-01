@@ -10,6 +10,16 @@ User = get_user_model()
 
 
 def profile(request, username):
+    """
+    Страница профиля пользователя.
+
+    Отображает публикации пользователя:
+    - если просматривает владелец профиля – показывает все посты
+    (включая отложенные и снятые с публикации);
+    - для остальных – только опубликованные посты с корректной датой и
+    опубликованной категорией.
+    Добавляет пагинацию и количество комментариев к каждому посту.
+    """
     author = get_object_or_404(User, username=username)
     if request.user == author:
         queryset = get_posts_queryset(filter_published=False,
@@ -26,6 +36,13 @@ def profile(request, username):
 
 
 def registration(request):
+    """
+    Регистрация нового пользователя.
+
+    При GET-запросе отображает пустую форму регистрации.
+    При POST-запросе валидирует данные, создаёт пользователя и
+    перенаправляет на страницу входа.
+    """
     form = RegistrationForm(request.POST or None)
     if form.is_valid():
         form.save()
@@ -36,7 +53,10 @@ def registration(request):
 
 @login_required
 def profile_edit(request, username):
-    # Проверяем, что пользователь редактирует свой профиль
+    """
+    Редактирование профиля пользователя.
+    Доступно только владельцу профиля.
+    """
     if request.user.username != username:
         return redirect('profile', username=request.user.username)
     form = ProfileEditForm(request.POST or None, instance=request.user)
