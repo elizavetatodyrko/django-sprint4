@@ -36,6 +36,6 @@ class CommentAdmin(admin.ModelAdmin):
     raw_id_fields = ('author', 'post')
     date_hierarchy = 'created_at'
 
+    @admin.display(description='Текст комментария')
     def text_preview(self, obj):
         return obj.text[:50] + '…' if len(obj.text) > 50 else obj.text
-    text_preview.short_description = 'Текст комментария'

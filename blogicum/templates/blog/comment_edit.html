@@ -9,7 +9,7 @@
         {% csrf_token %}
         {{ form.as_p }}
         <button type="submit" class="btn btn-primary">Сохранить</button>
-        <a href="{% url 'blog:post_detail' comment.post.id %}" class="btn btn-secondary">Отмена</a>
+        <a href="{% url 'post_detail' comment.post.id %}" class="btn btn-secondary">Отмена</a>
       </form>
     </div>
   </div>
