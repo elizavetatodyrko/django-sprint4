@@ -81,11 +81,11 @@ class PostDetailView(DetailView):
 
     def get_object(self, queryset=None):
         post = get_object_or_404(Post, pk=self.kwargs['post_id'])
-        if self.request.user != post.author:
-            if (not post.is_published
-                    or not post.category.is_published
-                    or post.pub_date > timezone.now()):
-                raise Http404
+        if (self.request.user != post.author
+            and (not post.is_published
+                 or not post.category.is_published
+                 or post.pub_date > timezone.now())):
+            raise Http404
         return post
 
     def get_context_data(self, **kwargs):
@@ -130,7 +130,7 @@ class CommentUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
         return redirect('post_detail', post_id=self.kwargs['post_id'])
 
     def get_success_url(self):
-        return reverse('post_detail', args=[self.object.post.id])
+        return reverse('post_detail', args=[self.kwargs['post_id']])
 
 
 class CommentDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
@@ -152,7 +152,7 @@ class CommentDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
         return redirect('post_detail', post_id=self.kwargs['post_id'])
 
     def get_success_url(self):
-        return reverse('post_detail', args=[self.object.post.id])
+        return reverse('post_detail', args=[self.kwargs['post_id']])
 
 
 class PostCreateView(LoginRequiredMixin, CreateView):
@@ -186,7 +186,7 @@ class PostUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
         return self.request.user == post.author
 
     def get_success_url(self):
-        return reverse('post_detail', args=[self.object.id])
+        return reverse('post_detail', args=[self.kwargs['post_id']])
 
 
 class PostDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
