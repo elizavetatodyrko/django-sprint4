@@ -35,7 +35,6 @@ def get_posts_queryset(filter_published=False, annotate_count=False):
 class IndexView(ListView):
     template_name = 'blog/index.html'
     paginate_by = settings.POSTS_PER_PAGE
-    context_object_name = 'posts'
 
     def get_queryset(self):
         return get_posts_queryset(filter_published=True, annotate_count=True)
@@ -44,7 +43,6 @@ class IndexView(ListView):
 class CategoryPostsView(ListView):
     template_name = 'blog/category.html'
     paginate_by = settings.POSTS_PER_PAGE
-    context_object_name = 'posts'
 
     @cached_property
     def category(self):
@@ -66,7 +64,6 @@ class PostDetailView(DetailView):
     model = Post
     template_name = 'blog/detail.html'
     pk_url_kwarg = 'post_id'
-    context_object_name = 'post'
 
     def get_object(self, queryset=None):
         post = get_object_or_404(Post, pk=self.kwargs['post_id'])
@@ -95,7 +92,6 @@ def add_comment(request, post_id):
             comment.post = post
             comment.author = request.user
             comment.save()
-    # FIX: Добавлен префикс 'blog:'
     return redirect('blog:post_detail', post_id=post.id)
 
 
@@ -104,7 +100,6 @@ class CommentUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
     form_class = CommentForm
     template_name = 'blog/comment_edit.html'
     pk_url_kwarg = 'comment_id'
-    context_object_name = 'comment'
 
     def get_object(self, queryset=None):
         return get_object_or_404(Comment, pk=self.kwargs['comment_id'],
@@ -117,7 +112,6 @@ class CommentUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
         return redirect('blog:post_detail', post_id=self.kwargs['post_id'])
 
     def get_success_url(self):
-        # FIX: Добавлен префикс 'blog:'
         return reverse('blog:post_detail', args=[self.kwargs['post_id']])
 
 
@@ -125,7 +119,6 @@ class CommentDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
     model = Comment
     template_name = 'blog/comment_confirm_delete.html'
     pk_url_kwarg = 'comment_id'
-    context_object_name = 'comment'
 
     def get_object(self, queryset=None):
         return get_object_or_404(Comment, pk=self.kwargs['comment_id'],
