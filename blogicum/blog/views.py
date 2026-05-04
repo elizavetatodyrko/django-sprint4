@@ -13,18 +13,13 @@ from django.core.paginator import Paginator
 from django.contrib.auth import get_user_model
 
 from .models import Post, Category, Comment
-from .forms import PostForm, CommentForm, RegistrationForm, ProfileEditForm
+from .forms import PostForm, CommentForm, RegistrationForm
+from .forms import UserForm
 
 User = get_user_model()
 
 
 def get_posts_queryset(filter_published=False, annotate_count=False):
-    """
-    Возвращает базовый QuerySet для постов с оптимизацией select_related.
-    Если filter_published=True — применяет фильтры: is_published=True,
-    pub_date__lte=timezone.now(), category__is_published=True.
-    Если annotate_count=True — добавляет аннотацию comment_count и сортировку.
-    """
     qs = Post.objects.select_related('author', 'location', 'category')
     if filter_published:
         qs = qs.filter(
@@ -38,8 +33,6 @@ def get_posts_queryset(filter_published=False, annotate_count=False):
 
 
 class IndexView(ListView):
-    """Главная страница: список опубликованных постов."""
-
     template_name = 'blog/index.html'
     paginate_by = settings.POSTS_PER_PAGE
     context_object_name = 'posts'
@@ -49,8 +42,6 @@ class IndexView(ListView):
 
 
 class CategoryPostsView(ListView):
-    """Страница категории: посты выбранной категории (опубликованные)."""
-
     template_name = 'blog/category.html'
     paginate_by = settings.POSTS_PER_PAGE
     context_object_name = 'posts'
@@ -72,8 +63,6 @@ class CategoryPostsView(ListView):
 
 
 class PostDetailView(DetailView):
-    """Страница отдельного поста. Доступ к постам только у автора."""
-
     model = Post
     template_name = 'blog/detail.html'
     pk_url_kwarg = 'post_id'
@@ -98,7 +87,6 @@ class PostDetailView(DetailView):
 
 @login_required
 def add_comment(request, post_id):
-    """Добавление комментария к посту."""
     post = get_object_or_404(Post, pk=post_id)
     if request.method == 'POST':
         form = CommentForm(request.POST)
@@ -107,12 +95,11 @@ def add_comment(request, post_id):
             comment.post = post
             comment.author = request.user
             comment.save()
-    return redirect('post_detail', post_id=post.id)
+    # FIX: Добавлен префикс 'blog:'
+    return redirect('blog:post_detail', post_id=post.id)
 
 
 class CommentUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
-    """Редактирование комментария (только автор)."""
-
     model = Comment
     form_class = CommentForm
     template_name = 'blog/comment_edit.html'
@@ -127,15 +114,14 @@ class CommentUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
         return self.request.user == self.get_object().author
 
     def handle_no_permission(self):
-        return redirect('post_detail', post_id=self.kwargs['post_id'])
+        return redirect('blog:post_detail', post_id=self.kwargs['post_id'])
 
     def get_success_url(self):
-        return reverse('post_detail', args=[self.kwargs['post_id']])
+        # FIX: Добавлен префикс 'blog:'
+        return reverse('blog:post_detail', args=[self.kwargs['post_id']])
 
 
 class CommentDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
-    """Удаление комментария (только автор)."""
-
     model = Comment
     template_name = 'blog/comment_confirm_delete.html'
     pk_url_kwarg = 'comment_id'
@@ -149,15 +135,14 @@ class CommentDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
         return self.request.user == self.get_object().author
 
     def handle_no_permission(self):
-        return redirect('post_detail', post_id=self.kwargs['post_id'])
+        return redirect('blog:post_detail', post_id=self.kwargs['post_id'])
 
     def get_success_url(self):
-        return reverse('post_detail', args=[self.kwargs['post_id']])
+        # FIX: Добавлен префикс 'blog:'
+        return reverse('blog:post_detail', args=[self.kwargs['post_id']])
 
 
 class PostCreateView(LoginRequiredMixin, CreateView):
-    """Создание нового поста (только авторизованные)."""
-
     model = Post
     form_class = PostForm
     template_name = 'blog/create.html'
@@ -167,38 +152,37 @@ class PostCreateView(LoginRequiredMixin, CreateView):
         return super().form_valid(form)
 
     def get_success_url(self):
-        return reverse('profile', args=[self.request.user.username])
+        # FIX: Добавлен префикс 'blog:'
+        return reverse('blog:profile', args=[self.request.user.username])
 
 
 class PostUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
-    """Редактирование поста (только автор)."""
-
     model = Post
     form_class = PostForm
     template_name = 'blog/create.html'
     pk_url_kwarg = 'post_id'
 
     def handle_no_permission(self):
-        return redirect('post_detail', post_id=self.kwargs['post_id'])
+        return redirect('blog:post_detail', post_id=self.kwargs['post_id'])
 
     def test_func(self):
         post = self.get_object()
         return self.request.user == post.author
 
     def get_success_url(self):
-        return reverse('post_detail', args=[self.kwargs['post_id']])
+        # FIX: Добавлен префикс 'blog:'
+        return reverse('blog:post_detail', args=[self.kwargs['post_id']])
 
 
 class PostDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
-    """Удаление поста (только автор)."""
-
     model = Post
     pk_url_kwarg = 'post_id'
     template_name = 'blog/post_confirm_delete.html'
-    success_url = reverse_lazy('index')
+    # FIX: Добавлен префикс 'blog:'
+    success_url = reverse_lazy('blog:index')
 
     def handle_no_permission(self):
-        return redirect('post_detail', post_id=self.kwargs['post_id'])
+        return redirect('blog:post_detail', post_id=self.kwargs['post_id'])
 
     def test_func(self):
         post = self.get_object()
@@ -206,7 +190,6 @@ class PostDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
 
 
 def profile(request, username):
-    """Страница профиля пользователя."""
     author = get_object_or_404(User, username=username)
     if request.user == author:
         queryset = get_posts_queryset(filter_published=False,
@@ -223,7 +206,6 @@ def profile(request, username):
 
 
 def registration(request):
-    """Регистрация нового пользователя."""
     form = RegistrationForm(request.POST or None)
     if form.is_valid():
         form.save()
@@ -233,15 +215,13 @@ def registration(request):
 
 
 @login_required
-def profile_edit(request, username):
-    """
-    Редактирование профиля пользователя.
-    Доступно только владельцу профиля.
-    """
-    if request.user.username != username:
-        return redirect('profile', username=request.user.username)
-    form = ProfileEditForm(request.POST or None, instance=request.user)
-    if form.is_valid():
-        form.save()
-        return redirect('profile', username=request.user.username)
+def profile_edit(request):
+    if request.method == 'POST':
+        form = UserForm(request.POST, instance=request.user)
+        if form.is_valid():
+            form.save()
+            return redirect('blog:profile', username=request.user.username)
+    else:
+        form = UserForm(instance=request.user)
+    # Убедитесь, что словарь контекста содержит ключ 'form'
     return render(request, 'users/profile_edit.html', {'form': form})
